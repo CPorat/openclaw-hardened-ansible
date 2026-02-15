@@ -7,9 +7,10 @@ acl localnet src 10.0.0.0/8     # Local LAN
 acl localnet src 192.168.0.0/16 # Local LAN
 acl SSL_ports port 443
 acl Safe_ports port 80          # http
-acl Safe_ports port 21          # ftp
 acl Safe_ports port 443         # https
-acl Safe_ports port 1025-65535  # unregistered ports
+acl Safe_ports port 8080        # common alt http
+acl Safe_ports port 8443        # common alt https
+acl Safe_ports port 11434       # ollama
 acl CONNECT method CONNECT
 
 # Access Control Lists

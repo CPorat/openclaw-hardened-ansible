@@ -30,12 +30,14 @@
     direction: outgoing
     policy: allow
 
-- name: UFW - Allow SSH (Port 22)
+- name: UFW - Allow SSH via Tailscale Only
   community.general.ufw:
     rule: allow
+    interface: tailscale0
+    direction: in
     port: '22'
     proto: tcp
-    comment: 'SSH Access'
+    comment: 'SSH Access (Tailscale only)'
 
 - name: UFW - Allow Tailscale (UDP 41641)
   community.general.ufw:
@@ -47,3 +49,17 @@
 - name: Enable UFW
   community.general.ufw:
     state: enabled
+
+- name: Deploy SSH Hardening Configuration
+  copy:
+    dest: /etc/ssh/sshd_config.d/99-openclaw-hardening.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+    validate: 'sshd -t -f %s'
+  notify: Restart sshd

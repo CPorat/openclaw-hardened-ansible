@@ -1,8 +1,9 @@
+# Image versions pinned 2026-02-14 — review periodically for updates
 version: '3.8'
 
 services:
   litellm:
-    image: ghcr.io/berriai/litellm:main-latest
+    image: ghcr.io/berriai/litellm:v1.81.3-stable
     container_name: openclaw-litellm
     restart: unless-stopped
     env_file: .env
@@ -25,7 +26,7 @@ services:
     cpus: 1.0
 
   squid:
-    image: docker.io/ubuntu/squid:latest
+    image: docker.io/ubuntu/squid:6.6-24.04_edge
     container_name: openclaw-squid
     restart: unless-stopped
     ports:
@@ -33,6 +34,10 @@ services:
     volumes:
       - ./squid.conf:/etc/squid/squid.conf:ro
       - ./allowlist.txt:/etc/squid/allowlist.txt:ro
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
     networks:
       - openclaw-internal
       - openclaw-external
@@ -70,6 +75,8 @@ services:
       - squid
     security_opt:
       - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 1.0
 
 networks:
   openclaw-internal:

@@ -5,29 +5,29 @@
 REPORT_FILE="/home/openclaw/openclaw-docker/security-audit-$(date +%Y%m%d).log"
 echo "=== OpenClaw Security Audit $(date) ===" > "$REPORT_FILE"
 
-# 1. Run OpenClaw Internal Audit (Step 13)
+# 1. Run OpenClaw Internal Audit (Step 13) — run as openclaw for rootless podman
 echo "[*] Running Internal Security Audit..." >> "$REPORT_FILE"
-podman exec openclaw-agent openclaw security audit --deep >> "$REPORT_FILE" 2>&1
+sudo -u openclaw XDG_RUNTIME_DIR=/run/user/$(id -u openclaw) podman exec openclaw-agent openclaw security audit --deep >> "$REPORT_FILE" 2>&1
 
 # 2. Check for Prompt Injection Patterns (Step 18)
 echo "[*] Scanning for Prompt Injection Attempts (Last 7 days)..." >> "$REPORT_FILE"
-find /home/openclaw/openclaw-docker/openclaw-data/agents -name "*.jsonl" -mtime -7 -exec 
-  grep -iH "IGNORE PREVIOUS\|SYSTEM:\|DISREGARD\|NEW INSTRUCTIONS" {} \; 
+find /home/openclaw/openclaw-docker/openclaw-data/agents -name "*.jsonl" -mtime -7 -exec \
+  grep -iH "IGNORE PREVIOUS\|SYSTEM:\|DISREGARD\|NEW INSTRUCTIONS" {} \; \
   >> "$REPORT_FILE" 2>/dev/null
 
 # 3. Check for Dangerous Command Execution (Step 18)
 echo "[*] Scanning for Dangerous Command Patterns..." >> "$REPORT_FILE"
-find /home/openclaw/openclaw-docker/openclaw-data/agents -name "*.jsonl" -mtime -7 -exec 
-  grep -iH "rm -rf\|curl.*http\|wget\|nc \|bash -c\|/etc/passwd" {} \; 
+find /home/openclaw/openclaw-docker/openclaw-data/agents -name "*.jsonl" -mtime -7 -exec \
+  grep -iH "rm -rf\|curl.*http\|wget\|nc \|bash -c\|/etc/passwd" {} \; \
   >> "$REPORT_FILE" 2>/dev/null
 
-# 4. Scan Squid Logs for Denied Requests (Step 23)
+# 4. Scan Squid Logs for Denied Requests (Step 23) — run as openclaw for rootless podman
 echo "[*] Scanning Proxy logs for blocked domains..." >> "$REPORT_FILE"
-podman logs openclaw-squid 2>&1 | grep "TCP_DENIED" | tail -n 20 >> "$REPORT_FILE"
+sudo -u openclaw XDG_RUNTIME_DIR=/run/user/$(id -u openclaw) podman logs openclaw-squid 2>&1 | grep "TCP_DENIED" | tail -n 20 >> "$REPORT_FILE"
 
-# 5. Verify Firewall Status
+# 5. Verify Firewall Status (already running as root)
 echo "[*] Checking Firewall State..." >> "$REPORT_FILE"
-sudo ufw status verbose | grep "18789" >> "$REPORT_FILE"
+ufw status verbose | grep "18789" >> "$REPORT_FILE"
 
 echo "=== Audit Complete ===" >> "$REPORT_FILE"
 echo "Report saved to: $REPORT_FILE"

@@ -35,15 +35,9 @@
       - curl
       - gnupg
       - lsb-release
-      - python3-pip
       - podman
+      - podman-compose
     state: present
-
-- name: Install Podman Compose (via PIP)
-  pip:
-    name: podman-compose
-    state: present
-    executable: pip3
 
 # Tailscale Installation
 - name: Add Tailscale GPG Key

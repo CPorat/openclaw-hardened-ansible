@@ -140,7 +140,14 @@ if [ -z "$SSH_USER" ]; then SSH_USER="root"; fi # Default fallback
 if [ -z "$LLM_PROVIDER" ]; then LLM_PROVIDER="ollama"; fi
 if [ -z "$LLM_MODEL" ] && [ "$LLM_PROVIDER" == "ollama" ]; then LLM_MODEL="llama3"; fi
 if [ -z "$LLM_URL" ] && [ "$LLM_PROVIDER" == "ollama" ]; then LLM_URL="http://10.0.110.1:11434"; fi
-if [ -z "$LLM_KEY" ]; then LLM_KEY="sk-placeholder"; fi
+if [ -z "$LLM_KEY" ]; then
+    if [ "$LLM_PROVIDER" = "ollama" ]; then
+        LLM_KEY="ollama"
+    else
+        echo "Error: API key is required for provider '$LLM_PROVIDER'."
+        exit 1
+    fi
+fi
 
 
 # --- Execution ---
@@ -193,11 +200,23 @@ if [ ! -z "$SSH_KEY" ]; then
     ANSIBLE_ARGS="$ANSIBLE_ARGS --private-key=$SSH_KEY"
 fi
 
+EXTRA_VARS_FILE=$(mktemp)
+python3 -c "
+import json, sys
+print(json.dumps({
+    'llm_provider': sys.argv[1],
+    'llm_model': sys.argv[2],
+    'llm_url': sys.argv[3],
+    'llm_key': sys.argv[4]
+}))
+" "$LLM_PROVIDER" "$LLM_MODEL" "$LLM_URL" "$LLM_KEY" > "$EXTRA_VARS_FILE"
+
 ansible-playbook -i "$TEMP_INVENTORY" playbook.yml $ANSIBLE_ARGS \
-    --extra-vars "llm_provider='$LLM_PROVIDER' llm_model='$LLM_MODEL' llm_url='$LLM_URL' llm_key='$LLM_KEY'"
+    --ssh-extra-args='-o StrictHostKeyChecking=accept-new' \
+    --extra-vars "@$EXTRA_VARS_FILE"
 
 # Cleanup
-rm "$TEMP_INVENTORY"
+rm "$TEMP_INVENTORY" "$EXTRA_VARS_FILE"
 
 echo ""
 echo "✅ Deployment finished."

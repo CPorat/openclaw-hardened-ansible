@@ -134,9 +134,9 @@
 - name: Deploy Monitoring Script
   template:
     src: monitor-openclaw.sh.j2
-    dest: "{{ docker_dir }}/monitor-openclaw.sh"
-    owner: "{{ openclaw_user }}"
-    group: "{{ openclaw_user }}"
+    dest: /opt/openclaw-monitor.sh
+    owner: root
+    group: root
     mode: '0700'
 
 - name: Create Monitoring systemd Service
@@ -149,7 +149,7 @@
 
       [Service]
       Type=oneshot
-      ExecStart={{ docker_dir }}/monitor-openclaw.sh
+      ExecStart=/opt/openclaw-monitor.sh
       User=root
 
 - name: Create Monitoring systemd Timer
